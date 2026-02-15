@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FLV Player</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+        }
+        .container {
+            max-width: 1200px;
+            width: 100%;
+        }
+        video {
+            width: 100%;
+            max-height: 80vh;
+            background: #000;
+        }
+        .controls {
+            margin-top: 10px;
+            text-align: center;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .status {
+            color: #fff;
+            margin-top: 10px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <video id="videoElement" controls></video>
+        <div class="controls">
+            <button onclick="playStream()">Play</button>
+            <button onclick="pauseStream()">Pause</button>
+            <button onclick="stopStream()">Stop</button>
+        </div>
+        <div class="status" id="status">Ready to play</div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/flv.js@latest"></script>
+    <script>
+        let flvPlayer;
+        const videoElement = document.getElementById('videoElement');
+        const statusElement = document.getElementById('status');
+
+        function initPlayer() {
+            if (flvjs.isSupported()) {
+                flvPlayer = flvjs.createPlayer({
+                    type: 'flv',
+                    url: 'https://pull06.scstream.net/live/stream-534219_lhd.flv?auth_key=1771097135-0-0-52dce2797c1504fba2f439a4cbee9653',
+                    isLive: true,
+                    hasAudio: true,
+                    hasVideo: true
+                }, {
+                    enableWorker: false,
+                    enableStashBuffer: false,
+                    stashInitialSize: 128
+                });
+
+                flvPlayer.attachMediaElement(videoElement);
+                flvPlayer.load();
+
+                flvPlayer.on(flvjs.Events.ERROR, (errorType, errorDetail, errorInfo) => {
+                    statusElement.textContent = `Error: ${errorType} - ${errorDetail}`;
+                    console.error('Player error:', errorType, errorDetail, errorInfo);
+                });
+
+                flvPlayer.on(flvjs.Events.LOADING_COMPLETE, () => {
+                    statusElement.textContent = 'Stream loaded';
+                });
+
+                statusElement.textContent = 'Player initialized';
+            } else {
+                statusElement.textContent = 'FLV is not supported in this browser';
+            }
+        }
+
+        function playStream() {
+            if (!flvPlayer) {
+                initPlayer();
+            }
+            videoElement.play();
+            statusElement.textContent = 'Playing...';
+        }
+
+        function pauseStream() {
+            videoElement.pause();
+            statusElement.textContent = 'Paused';
+        }
+
+        function stopStream() {
+            if (flvPlayer) {
+                flvPlayer.pause();
+                flvPlayer.unload();
+                flvPlayer.detachMediaElement();
+                flvPlayer.destroy();
+                flvPlayer = null;
+                statusElement.textContent = 'Stopped';
+            }
+        }
+
+        // Initialize on page load
+        window.onload = initPlayer;
+    </script>
+</body>
+</html>
